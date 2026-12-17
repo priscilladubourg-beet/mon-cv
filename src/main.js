@@ -3,6 +3,18 @@ import AOS from 'aos'
 import 'aos/dist/aos.css'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import {
+  BriefcaseBusiness,
+  ChartNoAxesCombined,
+  createElement as createLucideIcon,
+  FolderKanban,
+  Globe,
+  GraduationCap,
+  Languages,
+  Link as LinkIcon,
+  Mail,
+  UserRound,
+} from 'lucide'
 
 const dataElement = document.querySelector('#cv-data')
 const app = document.querySelector('#app')
@@ -12,6 +24,16 @@ if (!dataElement || !app) {
 }
 
 const cv = JSON.parse(dataElement.textContent)
+
+const sectionIcons = {
+  'titre-profil': UserRound,
+  'titre-experiences': BriefcaseBusiness,
+  'titre-formation': GraduationCap,
+  'titre-competences': ChartNoAxesCombined,
+  'titre-langues': Languages,
+  'titre-projets': FolderKanban,
+  'titre-contact': Mail,
+}
 
 function element(tagName, className = '', value = '') {
   const node = document.createElement(tagName)
@@ -43,6 +65,12 @@ function safeHref(value) {
   if (!['https:', 'http:', 'mailto:'].includes(url.protocol)) {
     throw new Error('Un lien du CV utilise un schéma interdit.')
   }
+  if (url.protocol === 'mailto:' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(decodeURIComponent(url.pathname))) {
+    throw new Error('Une adresse e-mail de contact n’est pas valide.')
+  }
+  if (['https:', 'http:'].includes(url.protocol) && !url.hostname) {
+    throw new Error('Un lien du CV n’est pas valide.')
+  }
   return url.href
 }
 
@@ -61,9 +89,42 @@ function safePhoto(photo) {
   return photo
 }
 
+function iconElement(icon, className = 'size-5 shrink-0 text-accent') {
+  return createLucideIcon(icon, {
+    'aria-hidden': 'true',
+    class: className,
+    focusable: 'false',
+    'stroke-width': '2',
+  })
+}
+
+function contactIconForHref(href) {
+  const url = new URL(href)
+  if (url.protocol === 'mailto:') return Mail
+  if (url.hostname === 'linkedin.com' || url.hostname.endsWith('.linkedin.com')
+    || url.hostname === 'github.com' || url.hostname.endsWith('.github.com')) {
+    return LinkIcon
+  }
+  return Globe
+}
+
 function anchor(label, href, className = '') {
-  const link = element('a', className, label)
-  link.href = safeHref(href)
+  if (typeof label !== 'string' || !label.trim()) {
+    console.warn('Lien de contact ignoré : libellé absent.')
+    return null
+  }
+
+  let validHref
+  try {
+    validHref = safeHref(href)
+  } catch (error) {
+    console.warn('Lien de contact ignoré :', error)
+    return null
+  }
+
+  const link = element('a', className)
+  link.href = validHref
+  link.append(iconElement(contactIconForHref(validHref), 'size-5 shrink-0 text-current'), element('span', '', label))
   if (link.protocol === 'https:' || link.protocol === 'http:') {
     link.target = '_blank'
     link.rel = 'noopener noreferrer'
@@ -74,9 +135,12 @@ function anchor(label, href, className = '') {
 function sectionHeading(title, eyebrow, id) {
   const wrapper = element('div', 'mb-7')
   wrapper.append(element('p', 'mb-2 text-xs font-bold uppercase tracking-[0.18em] text-secondary', eyebrow))
+  const headingRow = element('div', 'flex items-center gap-3')
+  headingRow.append(iconElement(sectionIcons[id], 'size-5 shrink-0 text-accent'))
   const heading = element('h2', 'text-2xl font-semibold tracking-tight text-primary sm:text-3xl', title)
   heading.id = id
-  wrapper.append(heading)
+  headingRow.append(heading)
+  wrapper.append(headingRow)
   return wrapper
 }
 
@@ -246,7 +310,8 @@ function buildHero() {
 
   const links = element('div', 'mt-7 flex flex-wrap justify-center gap-3 md:justify-start')
   cv.hero.links.forEach((item) => {
-    links.append(anchor(item.label, item.href, 'inline-flex min-h-11 items-center justify-center rounded-lg bg-ivory px-5 py-2.5 text-sm font-semibold text-primary transition hover:bg-ivory/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ivory'))
+    const contactLink = anchor(item.label, item.href, 'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-ivory px-5 py-2.5 text-sm font-semibold text-primary transition hover:bg-ivory/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ivory')
+    if (contactLink) links.append(contactLink)
   })
   const printButton = element('button', 'inline-flex min-h-11 items-center justify-center rounded-lg border border-ivory/50 px-5 py-2.5 text-sm font-semibold text-ivory transition hover:border-accent hover:bg-ivory/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ivory', cv.labels.print)
   printButton.type = 'button'
@@ -327,7 +392,8 @@ const contactText = element('div')
 contactText.append(element('h3', 'mb-2 text-xl font-semibold', cv.contact.title))
 contactText.append(element('p', 'text-sm leading-6 text-ivory/80', cv.contact.description))
 contactCard.append(contactText)
-contactCard.append(anchor(cv.hero.email, `mailto:${encodeURIComponent(cv.hero.email)}`, 'inline-flex w-fit shrink-0 items-center gap-2 rounded-lg bg-ivory px-4 py-3 text-sm font-semibold text-primary transition hover:bg-accent/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ivory'))
+const emailLink = anchor(cv.hero.email, `mailto:${encodeURIComponent(cv.hero.email)}`, 'inline-flex w-fit shrink-0 items-center gap-2 rounded-lg bg-ivory px-4 py-3 text-sm font-semibold text-primary transition hover:bg-accent/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ivory')
+if (emailLink) contactCard.append(emailLink)
 contact.append(contactCard)
 main.append(contact, buildFooter())
 
