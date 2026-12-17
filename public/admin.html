@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZFisx5deAqPluKBEyBrJcISmiBSRx6CEy2A8dPy/SVA='; style-src 'sha256-qdSWsY04GcwTyOXU11CiyulAn2iAAkRaBOdcLKDBR+A='; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-awxr7pknstLxsWwMQCpjtzXX8jZBSQ/8BuQqDl5jKNE='; style-src 'sha256-qdSWsY04GcwTyOXU11CiyulAn2iAAkRaBOdcLKDBR+A='; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
   <meta name="theme-color" content="#FAF7F2">
   <title>Éditeur du CV · Priscilla Dubourg</title>
   <style>
@@ -211,35 +211,46 @@
     const MAX_PHOTO_BYTES = 150 * 1024;
     const dataTag = '<script type="application/json" id="cv-data">';
     const closeTag = '\u003c/script>';
+    const localizedShape = () => ({ fr: '', en: '' });
     const fallbackShape = {
-      meta: { title: '', description: '' },
+      meta: { title: localizedShape(), description: localizedShape() },
       labels: {
-        navigationAria: '', cv: '', print: '', about: '', career: '', learning: '',
-        expertise: '', communication: '', selectedWork: '', nextStep: '', level: '', footer: ''
+        navigationAria: localizedShape(), cv: localizedShape(), print: localizedShape(),
+        about: localizedShape(), career: localizedShape(), learning: localizedShape(),
+        expertise: localizedShape(), communication: localizedShape(), selectedWork: localizedShape(),
+        nextStep: localizedShape(), level: localizedShape(), footer: localizedShape(),
+        legal: localizedShape(), languageSelector: localizedShape(),
+        showFrench: localizedShape(), showEnglish: localizedShape()
       },
       navigation: [
-        { id: 'accueil', label: '' }, { id: 'profil', label: '' },
-        { id: 'experiences', label: '' }, { id: 'formation', label: '' },
-        { id: 'competences', label: '' }, { id: 'langues', label: '' },
-        { id: 'projets', label: '' }, { id: 'contact', label: '' }
+        { id: 'accueil', label: localizedShape() }, { id: 'profil', label: localizedShape() },
+        { id: 'experiences', label: localizedShape() }, { id: 'formation', label: localizedShape() },
+        { id: 'competences', label: localizedShape() }, { id: 'langues', label: localizedShape() },
+        { id: 'projets', label: localizedShape() }, { id: 'contact', label: localizedShape() }
       ],
       hero: {
-        name: '', location: '', mobility: '', availability: '', target: '', tagline: '', email: '', photo: null,
-        links: [{ label: '', href: '', primary: false }]
+        name: '', location: '', mobility: localizedShape(), availability: localizedShape(),
+        target: localizedShape(), tagline: localizedShape(), email: '', photo: null,
+        links: [{ label: localizedShape(), href: '', primary: false }]
       },
       sections: {
-        profile: '', experience: '', education: '', skills: '',
-        languages: '', projects: '', contact: ''
+        profile: localizedShape(), experience: localizedShape(), education: localizedShape(),
+        skills: localizedShape(), languages: localizedShape(), projects: localizedShape(),
+        contact: localizedShape()
       },
-      profile: '',
+      profile: localizedShape(),
       experience: [{
-        role: '', organization: '', period: '', location: '', highlights: ['']
+        role: localizedShape(), organization: localizedShape(), period: '', location: '',
+        highlights: [localizedShape()]
       }],
-      education: [{ degree: '', school: '', period: '' }],
-      skills: [{ name: '', level: 1 }],
-      languages: [{ name: '', level: '' }],
-      project: { type: '', period: '', title: '', description: '', tags: [''] },
-      contact: { title: '', description: '' }
+      education: [{ degree: localizedShape(), school: localizedShape(), period: '' }],
+      skills: [{ name: localizedShape(), level: 1 }],
+      languages: [{ name: localizedShape(), level: localizedShape() }],
+      project: {
+        type: localizedShape(), period: '', title: localizedShape(),
+        description: localizedShape(), tags: [localizedShape()]
+      },
+      contact: { title: localizedShape(), description: localizedShape() }
     };
 
     const statusNode = document.querySelector('#status');
@@ -271,7 +282,15 @@
       return value !== null && typeof value === 'object' && !Array.isArray(value);
     }
 
+    function isLocalizedText(value) {
+      return isRecord(value)
+        && Object.keys(value).length === 2
+        && typeof value.fr === 'string'
+        && typeof value.en === 'string';
+    }
+
     function maxLength(path) {
+      path = path.replace(/\.(fr|en)$/, '');
       if (path.endsWith('.hero.photo.dataUrl')) return 210000;
       if (path.endsWith('.href')) return 2048;
       if (path.endsWith('.meta.title')) return 140;
@@ -326,8 +345,13 @@
       if (!isRecord(value) || Object.keys(value).sort().join(',') !== 'alt,dataUrl') {
         throw new Error('Photo : données invalides.');
       }
-      if (typeof value.alt !== 'string' || value.alt.length > 160 || (!allowDraft && !value.alt.trim())) {
-        throw new Error('Photo : un texte alternatif de 1 à 160 caractères est obligatoire.');
+      if (!isLocalizedText(value.alt)) {
+        throw new Error('Photo : le texte alternatif doit être fourni en français et en anglais.');
+      }
+      for (const language of ['fr', 'en']) {
+        if (value.alt[language].length > 160 || (!allowDraft && !value.alt[language].trim())) {
+          throw new Error('Photo : le texte alternatif doit contenir de 1 à 160 caractères dans chaque langue.');
+        }
       }
       if (typeof value.dataUrl !== 'string') throw new Error('Photo : fichier image invalide.');
       if (allowDraft && value.dataUrl === '') return;
@@ -396,6 +420,64 @@
       return JSON.parse(JSON.stringify(value));
     }
 
+    function bilingual(value) {
+      if (isLocalizedText(value)) return value;
+      return { fr: value, en: value };
+    }
+
+    function migrateLegacyData(value) {
+      if (!isRecord(value) || !isRecord(value.meta) || typeof value.meta.title !== 'string') return value;
+
+      const data = clone(value);
+      const localize = (record, key) => {
+        if (record && typeof record[key] === 'string') record[key] = bilingual(record[key]);
+      };
+
+      localize(data.meta, 'title');
+      localize(data.meta, 'description');
+      if (isRecord(data.labels)) Object.keys(data.labels).forEach((key) => localize(data.labels, key));
+      if (Array.isArray(data.navigation)) data.navigation.forEach((item) => localize(item, 'label'));
+      if (isRecord(data.hero)) {
+        ['mobility', 'availability', 'target', 'tagline'].forEach((key) => localize(data.hero, key));
+        if (Array.isArray(data.hero.links)) data.hero.links.forEach((item) => localize(item, 'label'));
+        if (isRecord(data.hero.photo)) localize(data.hero.photo, 'alt');
+      }
+      if (isRecord(data.sections)) Object.keys(data.sections).forEach((key) => localize(data.sections, key));
+      localize(data, 'profile');
+      if (Array.isArray(data.experience)) data.experience.forEach((item) => {
+        ['role', 'organization'].forEach((key) => localize(item, key));
+        if (Array.isArray(item.highlights)) item.highlights = item.highlights.map((entry) => bilingual(entry));
+      });
+      if (Array.isArray(data.education)) data.education.forEach((item) => {
+        ['degree', 'school'].forEach((key) => localize(item, key));
+      });
+      if (Array.isArray(data.skills)) data.skills.forEach((item) => localize(item, 'name'));
+      if (Array.isArray(data.languages)) data.languages.forEach((item) => {
+        ['name', 'level'].forEach((key) => localize(item, key));
+      });
+      if (isRecord(data.project)) {
+        ['type', 'title', 'description'].forEach((key) => localize(data.project, key));
+        if (Array.isArray(data.project.tags)) data.project.tags = data.project.tags.map((tag) => bilingual(tag));
+      }
+      if (isRecord(data.contact)) ['title', 'description'].forEach((key) => localize(data.contact, key));
+      delete data.initials;
+
+      const newLabelDefaults = {
+        legal: { fr: 'Mentions légales', en: 'Legal notice' },
+        languageSelector: { fr: 'Choisir la langue', en: 'Select language' },
+        showFrench: { fr: 'Afficher le CV en français', en: 'View the CV in French' },
+        showEnglish: { fr: 'Afficher le CV en anglais', en: 'View the CV in English' }
+      };
+      Object.keys(newLabelDefaults).forEach((key) => {
+        if (!data.labels[key]) {
+          data.labels[key] = baseData && isLocalizedText(baseData.labels[key])
+            ? clone(baseData.labels[key])
+            : newLabelDefaults[key];
+        }
+      });
+      return data;
+    }
+
     function extractCvData(htmlText) {
       const start = htmlText.indexOf(dataTag);
       const close = htmlText.indexOf(closeTag, start + dataTag.length);
@@ -461,27 +543,47 @@
       return (first + last).toLocaleUpperCase('fr-FR');
     }
 
+    function frenchText(value) {
+      return isLocalizedText(value) ? value.fr : value;
+    }
+
     function addField(parent, labelText, value, onInput, options = {}) {
       const wrapper = make('div', 'field');
-      const id = 'cv-field-' + (++fieldCounter);
-      const label = make('label', '', labelText);
-      label.htmlFor = id;
-      const input = document.createElement(options.multiline ? 'textarea' : 'input');
-      input.id = id;
-      input.name = id;
-      input.value = value == null ? '' : String(value);
-      input.maxLength = options.maxLength || 500;
-      if (!options.multiline) input.type = options.type || 'text';
-      if (options.required) input.required = true;
-      if (options.placeholder) input.placeholder = options.placeholder;
-      input.addEventListener('input', () => {
-        onInput(options.type === 'number' ? Number(input.value) : input.value);
-        changed();
+      const localizedValues = isLocalizedText(value) ? { fr: value.fr, en: value.en } : null;
+      const inputs = {};
+      (localizedValues ? ['fr', 'en'] : ['default']).forEach((locale) => {
+        const id = 'cv-field-' + (++fieldCounter);
+        const localized = locale !== 'default';
+        const label = make('label', '', localized ? labelText + ' (' + locale.toUpperCase() + ')' : labelText);
+        label.htmlFor = id;
+        const input = document.createElement(options.multiline ? 'textarea' : 'input');
+        input.id = id;
+        input.name = id;
+        input.value = localized ? localizedValues[locale] : (value == null ? '' : String(value));
+        input.maxLength = options.maxLength || 500;
+        if (!options.multiline) input.type = options.type || 'text';
+        if (options.required) input.required = true;
+        if (options.placeholder) input.placeholder = options.placeholder;
+        input.addEventListener('input', () => {
+          if (localized) {
+            localizedValues[locale] = input.value;
+            onInput({ fr: localizedValues.fr, en: localizedValues.en });
+          } else {
+            onInput(options.type === 'number' ? Number(input.value) : input.value);
+          }
+          changed();
+        });
+        wrapper.append(label, input);
+        inputs[locale] = input;
       });
-      wrapper.append(label, input);
       if (options.hint) wrapper.append(make('p', 'hint', options.hint));
       parent.append(wrapper);
-      return input;
+      const primaryInput = inputs.fr || inputs.default;
+      if (localizedValues) {
+        primaryInput.localizedInputs = inputs;
+        inputs.en.localizedInputs = inputs;
+      }
+      return primaryInput;
     }
 
     function addCheckbox(parent, labelText, value, onChange) {
@@ -557,7 +659,7 @@
         input.dataset.listInput = 'true';
       });
       wrapper.append(actionButton('Ajouter', 'Ajouter ' + title, () => {
-        list.push('');
+        list.push(options.localized ? { fr: '', en: '' } : '');
         onUpdate();
         drawSimpleList(parent, list, title, onUpdate, options);
         parent.querySelector('.record:last-of-type input:not([type="checkbox"]), .record:last-of-type textarea')?.focus();
@@ -625,7 +727,7 @@
       header.append(photoTitle);
       const photoInfo = make('p', 'hint', 'JPEG ou WebP uniquement. La photo est redimensionnée (800 px maximum, qualité 0,8) et doit rester sous 150 Ko.');
       header.append(photoInfo);
-      const photoAlt = addField(header, 'Texte alternatif obligatoire', cvData.hero.photo ? cvData.hero.photo.alt : '', (value) => {
+      const photoAlt = addField(header, 'Texte alternatif obligatoire', cvData.hero.photo ? cvData.hero.photo.alt : { fr: '', en: '' }, (value) => {
         if (cvData.hero.photo) cvData.hero.photo.alt = value;
       }, { maxLength: 160, required: true });
       const photoInput = document.createElement('input');
@@ -638,12 +740,13 @@
         const currentPhoto = document.createElement('img');
         currentPhoto.className = 'photo-preview';
         currentPhoto.src = cvData.hero.photo.dataUrl;
-        currentPhoto.alt = cvData.hero.photo.alt;
+        currentPhoto.alt = cvData.hero.photo.alt.fr;
         photoTools.append(currentPhoto);
       }
       const removePhoto = actionButton('Retirer la photo', 'Retirer la photo de profil', () => {
         cvData.hero.photo = null;
-        photoAlt.value = '';
+        photoAlt.localizedInputs.fr.value = '';
+        photoAlt.localizedInputs.en.value = '';
         changed();
         renderEditor();
       }, !cvData.hero.photo);
@@ -657,15 +760,19 @@
           photoInput.value = '';
           return;
         }
-        if (!photoAlt.value.trim()) {
-          setStatus('Saisissez le texte alternatif avant d’ajouter la photo.', true);
+        const photoAlternative = {
+          fr: photoAlt.localizedInputs.fr.value.trim(),
+          en: photoAlt.localizedInputs.en.value.trim()
+        };
+        if (!photoAlternative.fr || !photoAlternative.en) {
+          setStatus('Saisissez le texte alternatif dans les deux langues avant d’ajouter la photo.', true);
           photoAlt.focus();
           photoInput.value = '';
           return;
         }
         try {
           const imageData = await resizePhoto(file);
-          cvData.hero.photo = { dataUrl: imageData, alt: photoAlt.value.trim() };
+          cvData.hero.photo = { dataUrl: imageData, alt: photoAlternative };
           changed();
           renderEditor();
           setStatus('Photo ajoutée et optimisée.');
@@ -677,7 +784,7 @@
       });
 
       const heroLinks = make('div');
-      drawRecordList(heroLinks, cvData.hero.links, 'Lien de l’en-tête', () => ({ label: '', href: '', primary: false }), (record, item) => {
+      drawRecordList(heroLinks, cvData.hero.links, 'Lien de l’en-tête', () => ({ label: { fr: '', en: '' }, href: '', primary: false }), (record, item) => {
         addField(record, 'Libellé', item.label, (value) => { item.label = value; }, { maxLength: 120, required: true });
         addField(record, 'Adresse du lien (https:, http: ou mailto:)', item.href, (value) => { item.href = value; }, { maxLength: 2048, required: true, hint: 'Les liens externes s’ouvrent dans un nouvel onglet protégé.' });
         addCheckbox(record, 'Lien principal', item.primary, (value) => { item.primary = value; });
@@ -689,20 +796,20 @@
 
       const experience = addSection('Expériences');
       const experienceList = make('div');
-      drawRecordList(experienceList, cvData.experience, 'Expérience', () => ({ role: '', organization: '', period: '', location: '', highlights: [''] }), (record, item) => {
+      drawRecordList(experienceList, cvData.experience, 'Expérience', () => ({ role: { fr: '', en: '' }, organization: { fr: '', en: '' }, period: '', location: '', highlights: [{ fr: '', en: '' }] }), (record, item) => {
         addField(record, 'Poste', item.role, (value) => { item.role = value; }, { maxLength: 180, required: true });
         addField(record, 'Organisation', item.organization, (value) => { item.organization = value; }, { maxLength: 240, required: true });
         addField(record, 'Période', item.period, (value) => { item.period = value; }, { maxLength: 100, required: true });
         addField(record, 'Lieu (facultatif)', item.location, (value) => { item.location = value; }, { maxLength: 120 });
         const highlights = make('div');
-        drawSimpleList(highlights, item.highlights, 'Mission ou résultat', changed, { multiline: true, maxLength: 1200, maxItems: 20 });
+        drawSimpleList(highlights, item.highlights, 'Mission ou résultat', changed, { multiline: true, maxLength: 1200, maxItems: 20, localized: true });
         record.append(highlights);
       }, changed, 20);
       experience.append(experienceList);
 
       const education = addSection('Formation');
       const educationList = make('div');
-      drawRecordList(educationList, cvData.education, 'Formation', () => ({ degree: '', school: '', period: '' }), (record, item) => {
+      drawRecordList(educationList, cvData.education, 'Formation', () => ({ degree: { fr: '', en: '' }, school: { fr: '', en: '' }, period: '' }), (record, item) => {
         addField(record, 'Diplôme', item.degree, (value) => { item.degree = value; }, { maxLength: 180, required: true });
         addField(record, 'Établissement', item.school, (value) => { item.school = value; }, { maxLength: 240, required: true });
         addField(record, 'Période', item.period, (value) => { item.period = value; }, { maxLength: 100, required: true });
@@ -711,7 +818,7 @@
 
       const skills = addSection('Compétences');
       const skillList = make('div');
-      drawRecordList(skillList, cvData.skills, 'Compétence', () => ({ name: '', level: 1 }), (record, item) => {
+      drawRecordList(skillList, cvData.skills, 'Compétence', () => ({ name: { fr: '', en: '' }, level: 1 }), (record, item) => {
         addField(record, 'Compétence', item.name, (value) => { item.name = value; }, { maxLength: 180, required: true });
         const wrapper = make('div', 'field');
         const label = make('label', '', 'Niveau sur 5');
@@ -734,7 +841,7 @@
 
       const languages = addSection('Langues');
       const languageList = make('div');
-      drawRecordList(languageList, cvData.languages, 'Langue', () => ({ name: '', level: '' }), (record, item) => {
+      drawRecordList(languageList, cvData.languages, 'Langue', () => ({ name: { fr: '', en: '' }, level: { fr: '', en: '' } }), (record, item) => {
         addField(record, 'Langue', item.name, (value) => { item.name = value; }, { maxLength: 120, required: true });
         addField(record, 'Niveau', item.level, (value) => { item.level = value; }, { maxLength: 120, required: true });
       }, changed, 20);
@@ -746,7 +853,7 @@
       addField(project, 'Titre', cvData.project.title, (value) => { cvData.project.title = value; }, { maxLength: 180, required: true });
       addField(project, 'Description', cvData.project.description, (value) => { cvData.project.description = value; }, { multiline: true, maxLength: 2500, required: true });
       const projectTags = make('div');
-      drawSimpleList(projectTags, cvData.project.tags, 'Étiquette', changed, { maxLength: 120, maxItems: 20 });
+      drawSimpleList(projectTags, cvData.project.tags, 'Étiquette', changed, { maxLength: 120, maxItems: 20, localized: true });
       project.append(projectTags);
 
       const contact = addSection('Contact');
@@ -788,7 +895,7 @@
       if (cvData.hero.photo && cvData.hero.photo.dataUrl) {
         const image = make('img', 'preview-mark');
         image.src = cvData.hero.photo.dataUrl;
-        image.alt = cvData.hero.photo.alt;
+        image.alt = frenchText(cvData.hero.photo.alt);
         frame.append(image);
       } else {
         const monogram = make('span', 'preview-mark preview-monogram', initialsFromName(cvData.hero.name));
@@ -798,48 +905,51 @@
       heroContent.append(frame);
       const text = make('div', 'preview-hero-text');
       text.append(make('h2', 'preview-name', cvData.hero.name));
-      text.append(make('p', 'preview-role', cvData.hero.target));
+      text.append(make('p', 'preview-role', frenchText(cvData.hero.target)));
       const heroFilet = make('span', 'preview-subfilet');
       heroFilet.setAttribute('aria-hidden', 'true');
       text.append(heroFilet);
-      text.append(make('p', 'preview-tagline', cvData.hero.tagline));
+      text.append(make('p', 'preview-tagline', frenchText(cvData.hero.tagline)));
       const badges = document.createElement('ul');
       badges.className = 'preview-badges';
-      [cvData.hero.location, cvData.hero.mobility, cvData.hero.availability].forEach((value, index) => {
+      [cvData.hero.location, frenchText(cvData.hero.mobility), frenchText(cvData.hero.availability)].forEach((value, index) => {
         badges.append(make('li', index === 2 ? 'preview-badge preview-badge-long' : 'preview-badge', value));
       });
       text.append(badges);
       heroContent.append(text);
       hero.append(heroContent);
       const heroActions = make('div', 'preview-actions');
-      heroActions.append(make('span', 'preview-action-primary', cvData.hero.links[0] ? cvData.hero.links[0].label : ''));
-      heroActions.append(make('span', 'preview-action-secondary', cvData.labels.print));
+      cvData.hero.links.forEach((item) => {
+        heroActions.append(make('span', item.primary ? 'preview-action-primary' : 'preview-action-secondary', frenchText(item.label)));
+      });
+      heroActions.append(make('span', 'preview-action-secondary', frenchText(cvData.labels.print)));
       hero.append(heroActions);
       previewNode.append(hero);
       previewNode.append(make('p', '', cvData.hero.email));
-      previewNode.append(make('h3', '', cvData.sections.profile));
-      previewNode.append(make('p', '', cvData.profile));
+      previewNode.append(make('h3', '', frenchText(cvData.sections.profile)));
+      previewNode.append(make('p', '', frenchText(cvData.profile)));
 
-      previewNode.append(make('h3', '', cvData.sections.experience));
+      previewNode.append(make('h3', '', frenchText(cvData.sections.experience)));
       cvData.experience.forEach((item) => {
-        previewNode.append(make('h4', '', item.role + ' · ' + item.period));
-        previewNode.append(make('p', '', item.organization + (item.location ? ' · ' + item.location : '')));
+        previewNode.append(make('h4', '', frenchText(item.role) + ' · ' + item.period));
+        previewNode.append(make('p', '', frenchText(item.organization) + (item.location ? ' · ' + item.location : '')));
         const list = document.createElement('ul');
-        item.highlights.forEach((entry) => list.append(make('li', '', entry)));
+        item.highlights.forEach((entry) => list.append(make('li', '', frenchText(entry))));
         previewNode.append(list);
       });
 
-      previewNode.append(make('h3', '', cvData.sections.education));
-      cvData.education.forEach((item) => previewNode.append(make('p', '', item.degree + ' · ' + item.school + ' · ' + item.period)));
-      previewNode.append(make('h3', '', cvData.sections.skills));
-      cvData.skills.forEach((item) => previewNode.append(make('p', '', item.name + ' · ' + cvData.labels.level + ' ' + item.level + '/5')));
-      previewNode.append(make('h3', '', cvData.sections.languages));
-      cvData.languages.forEach((item) => previewNode.append(make('p', '', item.name + ' · ' + item.level)));
-      previewNode.append(make('h3', '', cvData.sections.projects));
-      previewNode.append(make('h4', '', cvData.project.title));
-      previewNode.append(make('p', '', cvData.project.description));
-      previewNode.append(make('h3', '', cvData.sections.contact));
-      previewNode.append(make('p', '', cvData.contact.title + ' · ' + cvData.contact.description));
+      previewNode.append(make('h3', '', frenchText(cvData.sections.education)));
+      cvData.education.forEach((item) => previewNode.append(make('p', '', frenchText(item.degree) + ' · ' + frenchText(item.school) + ' · ' + item.period)));
+      previewNode.append(make('h3', '', frenchText(cvData.sections.skills)));
+      cvData.skills.forEach((item) => previewNode.append(make('p', '', frenchText(item.name) + ' · ' + frenchText(cvData.labels.level) + ' ' + item.level + '/5')));
+      previewNode.append(make('h3', '', frenchText(cvData.sections.languages)));
+      cvData.languages.forEach((item) => previewNode.append(make('p', '', frenchText(item.name) + ' · ' + frenchText(item.level))));
+      previewNode.append(make('h3', '', frenchText(cvData.sections.projects)));
+      previewNode.append(make('p', '', frenchText(cvData.project.type) + ' · ' + cvData.project.period));
+      previewNode.append(make('h4', '', frenchText(cvData.project.title)));
+      previewNode.append(make('p', '', frenchText(cvData.project.description)));
+      previewNode.append(make('h3', '', frenchText(cvData.sections.contact)));
+      previewNode.append(make('p', '', frenchText(cvData.contact.title) + ' · ' + frenchText(cvData.contact.description)));
     }
 
     function showEditor(data, options = {}) {
@@ -924,7 +1034,7 @@
 
     function importJsonFile(file) {
       file.text().then((text) => {
-        const imported = JSON.parse(text);
+        const imported = migrateLegacyData(JSON.parse(text));
         validateAgainst(imported, schemaData);
         if (!baseData) baseData = clone(imported);
         showEditor(imported);
@@ -938,7 +1048,7 @@
     function importHtmlFile(file) {
       file.text().then((text) => {
         const cleanHtml = stripViteDevelopmentScript(text);
-        const imported = extractCvData(cleanHtml);
+        const imported = migrateLegacyData(extractCvData(cleanHtml));
         validateAgainst(imported, schemaData);
         sourceHtml = cleanHtml;
         baseData = clone(imported);
@@ -996,7 +1106,7 @@
         const saved = storageGet();
         if (saved) {
           try {
-            const draft = JSON.parse(saved);
+            const draft = migrateLegacyData(JSON.parse(saved));
             validateAgainst(draft, schemaData, 'CV', true);
             showEditor(draft, { base: baseData, schema: schemaData });
             setStatus('Brouillon local restauré. Pensez à l’effacer sur un ordinateur partagé.');
