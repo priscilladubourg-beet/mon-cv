@@ -1,6 +1,8 @@
 import './style.css'
 import AOS from 'aos'
 import 'aos/dist/aos.css'
+import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 
 const dataElement = document.querySelector('#cv-data')
 const app = document.querySelector('#app')
@@ -177,9 +179,12 @@ function buildSkills() {
     article.append(row)
 
     const meter = element('div', 'flex gap-1.5')
+    meter.setAttribute('data-skill-meter', '')
     meter.setAttribute('aria-hidden', 'true')
     for (let index = 0; index < 5; index += 1) {
-      meter.append(element('span', `h-1.5 flex-1 rounded-full ${index < skill.level ? 'bg-accent' : 'bg-primary/10'}`))
+      const segment = element('span', `h-1.5 flex-1 rounded-full ${index < skill.level ? 'bg-accent' : 'bg-primary/10'}`)
+      if (index < skill.level) segment.setAttribute('data-skill-fill', '')
+      meter.append(segment)
     }
     article.append(meter)
     grid.append(article)
@@ -229,9 +234,11 @@ function buildHero() {
   layout.append(frame)
 
   const content = element('div', 'min-w-0 flex-1')
-  content.setAttribute('data-aos', 'fade-up')
-  content.append(element('h1', 'mb-4 text-4xl font-semibold tracking-tight text-ivory sm:text-5xl lg:text-6xl', cv.hero.name))
-  content.append(element('p', 'max-w-2xl text-lg font-medium leading-8 text-ivory sm:text-xl', cv.hero.target))
+  const name = element('h1', 'mb-4 text-4xl font-semibold tracking-tight text-ivory sm:text-5xl lg:text-6xl', cv.hero.name)
+  name.setAttribute('data-gsap-hero', '')
+  const target = element('p', 'max-w-2xl text-lg font-medium leading-8 text-ivory sm:text-xl', cv.hero.target)
+  target.setAttribute('data-gsap-hero', '')
+  content.append(name, target)
   const filet = element('span', 'my-5 block h-0.5 w-12 bg-accent')
   filet.setAttribute('aria-hidden', 'true')
   content.append(filet)
@@ -326,13 +333,41 @@ main.append(contact, buildFooter())
 
 app.replaceChildren(buildNavigation(), main)
 
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
 AOS.init({
   duration: 650,
   easing: 'ease-out-cubic',
   once: true,
   offset: 32,
-  disable: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  disable: prefersReducedMotion,
 })
+
+if (!prefersReducedMotion) {
+  gsap.registerPlugin(ScrollTrigger)
+
+  gsap.fromTo('[data-gsap-hero]',
+    { autoAlpha: 0, y: 12 },
+    { autoAlpha: 1, y: 0, duration: 0.65, ease: 'power2.out', stagger: 0.1, clearProps: 'opacity,visibility,transform' },
+  )
+
+  document.querySelectorAll('[data-skill-meter]').forEach((meter) => {
+    const fills = meter.querySelectorAll('[data-skill-fill]')
+    if (!fills.length) return
+
+    gsap.fromTo(fills,
+      { scaleX: 0, transformOrigin: 'left center' },
+      {
+        scaleX: 1,
+        duration: 0.45,
+        ease: 'power2.out',
+        stagger: 0.06,
+        scrollTrigger: { trigger: meter, start: 'top 88%', once: true },
+        clearProps: 'transform',
+      },
+    )
+  })
+}
 
 const sectionObserver = new IntersectionObserver((entries) => {
   entries.forEach((entry) => {

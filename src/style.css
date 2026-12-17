@@ -83,6 +83,13 @@ body {
     transform: none !important;
   }
 
+  [data-gsap-hero],
+  [data-skill-fill] {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+  }
+
   a {
     color: inherit !important;
     text-decoration: none !important;
