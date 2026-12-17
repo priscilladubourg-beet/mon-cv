@@ -392,8 +392,15 @@ const contactText = element('div')
 contactText.append(element('h3', 'mb-2 text-xl font-semibold', cv.contact.title))
 contactText.append(element('p', 'text-sm leading-6 text-ivory/80', cv.contact.description))
 contactCard.append(contactText)
+const contactLinks = element('div', 'flex flex-wrap gap-3')
 const emailLink = anchor(cv.hero.email, `mailto:${encodeURIComponent(cv.hero.email)}`, 'inline-flex w-fit shrink-0 items-center gap-2 rounded-lg bg-ivory px-4 py-3 text-sm font-semibold text-primary transition hover:bg-accent/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ivory')
-if (emailLink) contactCard.append(emailLink)
+if (emailLink) contactLinks.append(emailLink)
+cv.hero.links.forEach((item) => {
+  if (typeof item.href !== 'string' || !/^https?:/i.test(item.href)) return
+  const link = anchor(item.label, item.href, 'inline-flex w-fit shrink-0 items-center gap-2 rounded-lg border border-ivory/50 px-4 py-3 text-sm font-semibold text-ivory transition hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ivory')
+  if (link) contactLinks.append(link)
+})
+if (contactLinks.childElementCount) contactCard.append(contactLinks)
 contact.append(contactCard)
 main.append(contact, buildFooter())
 
