@@ -1,0 +1,938 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6ZxULP7uIlTVwYidBCPH1SL2tGX1yEMpd/gwPLn12vs='; style-src 'sha256-/SirIH1KvgHWSuTEO7dtWbdcREVIMTapbfg+0OESeYA='; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+  <meta name="theme-color" content="#f5f7f6">
+  <title>Éditeur du CV · Priscilla Dubourg</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #17212b;
+      background: #f5f7f6;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; }
+    a { color: #115e59; }
+    button, input, textarea, select { font: inherit; }
+    button, .button {
+      display: inline-flex;
+      min-height: 42px;
+      align-items: center;
+      justify-content: center;
+      gap: .45rem;
+      border: 1px solid #cbd5d1;
+      border-radius: .65rem;
+      padding: .55rem .85rem;
+      color: #173c39;
+      background: #fff;
+      font-weight: 650;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    button:hover, .button:hover { background: #eef7f5; border-color: #5b928c; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    :focus-visible { outline: 3px solid #0f766e; outline-offset: 3px; }
+
+    .page { width: min(1440px, 100%); margin: 0 auto; padding: 1.25rem; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+    .topbar h1 { margin: 0; font-size: clamp(1.45rem, 3vw, 2rem); letter-spacing: -.035em; }
+    .topbar p { margin: .35rem 0 0; color: #52615f; line-height: 1.5; }
+    .topbar a { flex-shrink: 0; }
+    .notice, .status, .panel, .section-card {
+      border: 1px solid #dce4e1;
+      border-radius: .9rem;
+      background: #fff;
+      box-shadow: 0 8px 26px rgb(22 46 41 / 4%);
+    }
+    .notice { margin-bottom: 1rem; padding: .85rem 1rem; color: #5b4620; background: #fff9e9; border-color: #ead9a5; line-height: 1.55; }
+    .status { min-height: 2.8rem; margin-bottom: 1rem; padding: .75rem 1rem; color: #38524e; }
+    .status[data-state="error"] { color: #8a1c1c; border-color: #e7b6b6; background: #fff5f5; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: 1.2rem; }
+    .toolbar .primary { color: #fff; background: #115e59; border-color: #115e59; }
+    .toolbar .primary:hover { background: #0d4c48; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, .75fr); align-items: start; gap: 1.2rem; }
+    .panel { min-width: 0; padding: 1.15rem; }
+    .panel > h2 { margin: 0 0 .35rem; font-size: 1.25rem; }
+    .panel-intro { margin: 0 0 1rem; color: #586663; line-height: 1.5; }
+    #editor[hidden], #fallback[hidden] { display: none; }
+    .section-card { margin: 0 0 1rem; padding: 1rem; box-shadow: none; }
+    .section-card > legend { padding: 0 .4rem; color: #115e59; font-size: 1.08rem; font-weight: 750; }
+    .field { display: grid; gap: .35rem; margin: .75rem 0; }
+    .field label, .field-label { color: #344542; font-size: .9rem; font-weight: 700; }
+    .field input, .field textarea, .field select {
+      width: 100%;
+      min-height: 2.7rem;
+      border: 1px solid #bdcbc6;
+      border-radius: .55rem;
+      padding: .6rem .7rem;
+      color: #17212b;
+      background: #fff;
+    }
+    .field textarea { min-height: 6rem; resize: vertical; line-height: 1.5; }
+    .hint { margin: 0; color: #65716e; font-size: .82rem; line-height: 1.45; }
+    .collection { margin-top: .8rem; padding-top: .8rem; border-top: 1px solid #e8eeeb; }
+    .collection-heading { display: flex; align-items: center; justify-content: space-between; gap: .7rem; margin-bottom: .6rem; }
+    .collection-heading h3 { margin: 0; font-size: 1rem; }
+    .record { min-width: 0; margin: .65rem 0; padding: .8rem; border: 1px solid #dce4e1; border-radius: .7rem; background: #fbfcfb; }
+    .record-title { margin: 0 0 .45rem; color: #354541; font-size: .9rem; }
+    .record-actions { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .65rem; }
+    .record-actions button { min-height: 38px; padding: .4rem .65rem; font-size: .88rem; }
+    .checkbox-row { display: flex; align-items: center; gap: .6rem; margin: .8rem 0; }
+    .checkbox-row input { width: 1.15rem; height: 1.15rem; accent-color: #115e59; }
+    .photo-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+    .photo-preview { width: 6rem; height: 6rem; border-radius: 50%; object-fit: cover; border: 3px solid #fff; box-shadow: 0 2px 12px #17212b20; }
+    .fallback-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .8rem; }
+    .preview { position: sticky; top: 1rem; }
+    .preview h2 { margin-bottom: .8rem; }
+    .preview-card { padding: 1.1rem; border: 1px solid #dce4e1; border-radius: .8rem; background: #fbfcfb; }
+    .preview-card h3 { margin: 1.1rem 0 .35rem; color: #115e59; font-size: 1rem; }
+    .preview-card h4 { margin: .8rem 0 .2rem; font-size: .95rem; }
+    .preview-card p, .preview-card li { color: #52615f; line-height: 1.55; overflow-wrap: anywhere; }
+    .preview-card ul { margin: .35rem 0; padding-left: 1.2rem; }
+    .preview-name { margin: 0; color: #17212b; font-size: 1.6rem; }
+    .preview-role { color: #115e59 !important; font-weight: 700; }
+    .preview-photo { float: right; width: 5rem; height: 5rem; margin-left: .6rem; border-radius: 50%; object-fit: cover; }
+    .muted { color: #63716d; font-size: .9rem; line-height: 1.5; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+    @media (max-width: 850px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      .preview { position: static; }
+    }
+    @media (max-width: 560px) {
+      .page { padding: .8rem; }
+      .topbar { align-items: flex-start; }
+      .topbar a { font-size: .85rem; }
+      .panel { padding: .85rem; }
+      .toolbar button { flex: 1 1 42%; }
+      .record-actions button { flex: 1 1 auto; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div>
+        <h1>Éditeur du CV</h1>
+        <p>Modifiez les données, vérifiez l’aperçu puis téléchargez le fichier à publier.</p>
+      </div>
+      <a class="button" href="../index.html">Retour au CV</a>
+    </header>
+
+    <p class="notice"><strong>Ordinateur partagé :</strong> le brouillon est enregistré dans le stockage local de ce navigateur. Pensez à l’effacer avant de quitter un ordinateur partagé.</p>
+    <p id="status" class="status" role="status" aria-live="polite" aria-atomic="true">Chargement du CV…</p>
+
+    <section class="toolbar" aria-label="Actions sur le CV">
+      <button id="import-json" type="button">Importer un JSON</button>
+      <button id="load-html" type="button">Charger index.html</button>
+      <button id="export-json" type="button" disabled>Exporter JSON</button>
+      <button id="publish" class="primary" type="button" disabled>Publier · télécharger index.html</button>
+      <button id="clear-draft" type="button" disabled>Effacer le brouillon</button>
+      <input id="json-file" class="sr-only" type="file" accept=".json,application/json" tabindex="-1">
+      <input id="html-file" class="sr-only" type="file" accept=".html,text/html" tabindex="-1">
+    </section>
+
+    <section id="fallback" class="panel" hidden aria-labelledby="fallback-title">
+      <h2 id="fallback-title">Charger les données du CV</h2>
+      <p class="panel-intro">Le navigateur bloque parfois la lecture de fichiers locaux ouverts par double-clic. Importez un export JSON pour commencer. Pour publier en préservant exactement le reste du document, chargez aussi le fichier index.html d’origine.</p>
+      <div class="fallback-actions">
+        <button id="fallback-json" type="button">Choisir un fichier JSON</button>
+        <button id="fallback-html" type="button">Choisir index.html</button>
+      </div>
+    </section>
+
+    <div class="layout">
+      <section id="editor" class="panel" hidden aria-labelledby="editor-title">
+        <h2 id="editor-title">Données du CV</h2>
+        <p class="panel-intro">Les changements sont sauvegardés automatiquement dans ce navigateur. Les champs obligatoires et les liens sont vérifiés avant export ou publication.</p>
+        <div id="fields"></div>
+      </section>
+      <aside id="preview-panel" class="panel preview" hidden aria-labelledby="preview-title">
+        <h2 id="preview-title">Aperçu du brouillon</h2>
+        <p class="panel-intro">Aperçu textuel actualisé pendant la saisie.</p>
+        <div id="preview" class="preview-card"></div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    'use strict';
+
+    const STORAGE_KEY = 'priscilla-dubourg-cv-draft-v1';
+    const MAX_PHOTO_BYTES = 150 * 1024;
+    const dataTag = '<script type="application/json" id="cv-data">';
+    const closeTag = '\u003c/script>';
+    const fallbackShape = {
+      meta: { title: '', description: '' },
+      initials: '',
+      labels: {
+        navigationAria: '', cv: '', print: '', about: '', career: '', learning: '',
+        expertise: '', communication: '', selectedWork: '', nextStep: '', level: '', footer: ''
+      },
+      navigation: [
+        { id: 'accueil', label: '' }, { id: 'profil', label: '' },
+        { id: 'experiences', label: '' }, { id: 'formation', label: '' },
+        { id: 'competences', label: '' }, { id: 'langues', label: '' },
+        { id: 'projets', label: '' }, { id: 'contact', label: '' }
+      ],
+      hero: {
+        name: '', location: '', target: '', tagline: '', email: '', photo: null,
+        links: [{ label: '', href: '', primary: false }]
+      },
+      sections: {
+        profile: '', experience: '', education: '', skills: '',
+        languages: '', projects: '', contact: ''
+      },
+      profile: '',
+      experience: [{
+        role: '', organization: '', period: '', location: '', highlights: ['']
+      }],
+      education: [{ degree: '', school: '', period: '' }],
+      skills: [{ name: '', level: 1 }],
+      languages: [{ name: '', level: '' }],
+      project: { type: '', period: '', title: '', description: '', tags: [''] },
+      contact: { title: '', description: '' }
+    };
+
+    const statusNode = document.querySelector('#status');
+    const fallbackNode = document.querySelector('#fallback');
+    const editorNode = document.querySelector('#editor');
+    const fieldsNode = document.querySelector('#fields');
+    const previewPanel = document.querySelector('#preview-panel');
+    const previewNode = document.querySelector('#preview');
+    const jsonFile = document.querySelector('#json-file');
+    const htmlFile = document.querySelector('#html-file');
+    const exportButton = document.querySelector('#export-json');
+    const publishButton = document.querySelector('#publish');
+    const clearButton = document.querySelector('#clear-draft');
+
+    let cvData = null;
+    let baseData = null;
+    let schemaData = fallbackShape;
+    let sourceHtml = null;
+    let fieldCounter = 0;
+    let saveTimer = 0;
+    let lastSavedAt = 0;
+
+    function setStatus(message, isError = false) {
+      statusNode.textContent = message;
+      statusNode.dataset.state = isError ? 'error' : 'ok';
+    }
+
+    function isRecord(value) {
+      return value !== null && typeof value === 'object' && !Array.isArray(value);
+    }
+
+    function maxLength(path) {
+      if (path.endsWith('.hero.photo.dataUrl')) return 210000;
+      if (path.endsWith('.href')) return 2048;
+      if (path === 'CV.initials') return 6;
+      if (path.endsWith('.meta.title')) return 140;
+      if (path.endsWith('.meta.description')) return 300;
+      if (path.endsWith('.hero.name')) return 120;
+      if (path.endsWith('.hero.location')) return 120;
+      if (path.endsWith('.hero.target')) return 250;
+      if (path.endsWith('.hero.tagline')) return 500;
+      if (path.endsWith('.hero.email')) return 254;
+      if (path.endsWith('.hero.photo.alt')) return 160;
+      if (/\.navigation\[\d+\]\.label$/.test(path)) return 100;
+      if (/\.hero\.links\[\d+\]\.label$/.test(path)) return 120;
+      if (path.startsWith('CV.sections.')) return 120;
+      if (path.startsWith('CV.labels.')) return 160;
+      if (path.endsWith('.profile') || path.endsWith('.project.description')) return 2500;
+      if (path.endsWith('.contact.description')) return 1000;
+      if (/\.highlights\[\d+\]$/.test(path)) return 1200;
+      if (path.endsWith('.organization') || path.endsWith('.school')) return 240;
+      if (path.endsWith('.period')) return 100;
+      if (path.endsWith('.location')) return 120;
+      if (path.endsWith('.level') || /\.languages\[\d+\]\.name$/.test(path)) return 120;
+      if (path.endsWith('.name') || path.endsWith('.role') || path.endsWith('.degree') || path.endsWith('.title')) return 180;
+      if (path.endsWith('.type') || /\.tags\[\d+\]$/.test(path)) return 120;
+      return 500;
+    }
+
+    function validateHref(value, path) {
+      if (typeof value !== 'string' || /[\u0000-\u0020]/.test(value)) {
+        throw new Error(path + ' : lien invalide.');
+      }
+      let parsed;
+      try {
+        parsed = new URL(value);
+      } catch {
+        throw new Error(path + ' : utilisez une URL http, https ou mailto.');
+      }
+      if (!['https:', 'http:', 'mailto:'].includes(parsed.protocol)) {
+        throw new Error(path + ' : seuls les liens https:, http: et mailto: sont autorisés.');
+      }
+    }
+
+    function photoByteLength(dataUrl) {
+      const payload = dataUrl.slice(dataUrl.indexOf(',') + 1);
+      const padding = payload.endsWith('==') ? 2 : payload.endsWith('=') ? 1 : 0;
+      return Math.floor(payload.length * 3 / 4) - padding;
+    }
+
+    function validatePhoto(value, allowDraft) {
+      if (value === null) return;
+      if (!isRecord(value) || Object.keys(value).sort().join(',') !== 'alt,dataUrl') {
+        throw new Error('Photo : données invalides.');
+      }
+      if (typeof value.alt !== 'string' || value.alt.length > 160 || (!allowDraft && !value.alt.trim())) {
+        throw new Error('Photo : un texte alternatif de 1 à 160 caractères est obligatoire.');
+      }
+      if (typeof value.dataUrl !== 'string') throw new Error('Photo : fichier image invalide.');
+      if (allowDraft && value.dataUrl === '') return;
+      if (!/^data:image\/(?:jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value.dataUrl)) {
+        throw new Error('Photo : seules les images JPEG ou WebP intégrées sont acceptées.');
+      }
+      if (photoByteLength(value.dataUrl) >= MAX_PHOTO_BYTES) {
+        throw new Error('Photo : le fichier intégré doit peser moins de 150 Ko.');
+      }
+    }
+
+    function validateAgainst(value, shape, path = 'CV', allowDraft = false) {
+      if (path.endsWith('.hero.photo')) {
+        validatePhoto(value, allowDraft);
+        return;
+      }
+
+      if (Array.isArray(shape)) {
+        if (!Array.isArray(value)) throw new Error(path + ' doit être une liste.');
+        if (value.length > 30) throw new Error(path + ' ne peut pas contenir plus de 30 éléments.');
+        const isNavigation = path.endsWith('.navigation');
+        if (isNavigation && value.length !== shape.length) {
+          throw new Error('La navigation doit conserver les huit sections du CV.');
+        }
+        value.forEach((item, index) => {
+          const itemShape = shape[0];
+          validateAgainst(item, itemShape, path + '[' + index + ']', allowDraft);
+          if (isNavigation && item.id !== fallbackShape.navigation[index].id) {
+            throw new Error('Les identifiants de navigation ne peuvent pas être modifiés.');
+          }
+        });
+        return;
+      }
+
+      if (isRecord(shape)) {
+        if (!isRecord(value)) throw new Error(path + ' doit être un objet.');
+        const expected = Object.keys(shape).sort();
+        const actual = Object.keys(value).sort();
+        if (expected.join('|') !== actual.join('|')) throw new Error(path + ' ne correspond pas à la structure du CV.');
+        expected.forEach((key) => validateAgainst(value[key], shape[key], path + '.' + key, allowDraft));
+        return;
+      }
+
+      if (typeof shape === 'string') {
+        if (typeof value !== 'string') throw new Error(path + ' doit être un texte.');
+        if (value.length > maxLength(path)) throw new Error(path + ' dépasse la longueur maximale autorisée.');
+        if (!allowDraft && !value.trim() && !/^CV\.experience\[\d+\]\.location$/.test(path)) {
+          throw new Error(path + ' est obligatoire.');
+        }
+        if (path.endsWith('.href') && !allowDraft) validateHref(value, path);
+        if (path.endsWith('.hero.email') && !allowDraft && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+          throw new Error('L’adresse e-mail est invalide.');
+        }
+        return;
+      }
+
+      if (typeof shape === 'number') {
+        if (!Number.isInteger(value) || value < 1 || value > 5) throw new Error(path + ' doit être un entier de 1 à 5.');
+        return;
+      }
+      if (typeof shape === 'boolean' && typeof value !== 'boolean') throw new Error(path + ' doit être une valeur oui/non.');
+      if (shape === null && value !== null) throw new Error(path + ' a une valeur inattendue.');
+    }
+
+    function clone(value) {
+      return JSON.parse(JSON.stringify(value));
+    }
+
+    function extractCvData(htmlText) {
+      const start = htmlText.indexOf(dataTag);
+      const close = htmlText.indexOf(closeTag, start + dataTag.length);
+      if (start < 0 || close < 0 || htmlText.indexOf(dataTag, start + dataTag.length) >= 0) {
+        throw new Error('Le bloc cv-data est introuvable ou ambigu dans index.html.');
+      }
+      const raw = htmlText.slice(start + dataTag.length, close);
+      return JSON.parse(raw);
+    }
+
+    function stripViteDevelopmentScript(htmlText) {
+      return htmlText.replace(/<script\b(?=[^>]*\bsrc=["']\/@vite\/client(?:\?[^"']*)?["'])[^>]*>\s*<\/script>\s*/gi, '');
+    }
+
+    function serializeForScript(data) {
+      return JSON.stringify(data, null, 2).replace(/</g, '\\u003c');
+    }
+
+    function storageGet() {
+      try {
+        return localStorage.getItem(STORAGE_KEY);
+      } catch {
+        setStatus('Le stockage local est indisponible dans ce navigateur.', true);
+        return null;
+      }
+    }
+
+    function scheduleSave() {
+      window.clearTimeout(saveTimer);
+      const wait = Math.max(700, 1000 - (Date.now() - lastSavedAt));
+      saveTimer = window.setTimeout(() => {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(cvData));
+          lastSavedAt = Date.now();
+          setStatus('Brouillon enregistré automatiquement sur cet appareil.');
+        } catch (error) {
+          if (error && (error.name === 'QuotaExceededError' || error.name === 'NS_ERROR_DOM_QUOTA_REACHED')) {
+            setStatus('Quota de stockage dépassé : le brouillon n’a pas pu être enregistré. Réduisez ou retirez la photo.', true);
+          } else {
+            setStatus('Impossible d’enregistrer le brouillon dans le stockage local.', true);
+          }
+        }
+      }, wait);
+    }
+
+    function changed() {
+      scheduleSave();
+      renderPreview();
+    }
+
+    function make(tag, className = '', value = '') {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (value !== '') node.textContent = value;
+      return node;
+    }
+
+    function addField(parent, labelText, value, onInput, options = {}) {
+      const wrapper = make('div', 'field');
+      const id = 'cv-field-' + (++fieldCounter);
+      const label = make('label', '', labelText);
+      label.htmlFor = id;
+      const input = document.createElement(options.multiline ? 'textarea' : 'input');
+      input.id = id;
+      input.name = id;
+      input.value = value == null ? '' : String(value);
+      input.maxLength = options.maxLength || 500;
+      if (!options.multiline) input.type = options.type || 'text';
+      if (options.required) input.required = true;
+      if (options.placeholder) input.placeholder = options.placeholder;
+      input.addEventListener('input', () => {
+        onInput(options.type === 'number' ? Number(input.value) : input.value);
+        changed();
+      });
+      wrapper.append(label, input);
+      if (options.hint) wrapper.append(make('p', 'hint', options.hint));
+      parent.append(wrapper);
+      return input;
+    }
+
+    function addCheckbox(parent, labelText, value, onChange) {
+      const label = make('label', 'checkbox-row');
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.checked = value;
+      input.addEventListener('change', () => {
+        onChange(input.checked);
+        changed();
+      });
+      label.append(input, make('span', '', labelText));
+      parent.append(label);
+    }
+
+    function addSection(title) {
+      const fieldset = document.createElement('fieldset');
+      fieldset.className = 'section-card';
+      const legend = make('legend', '', title);
+      fieldset.append(legend);
+      fieldsNode.append(fieldset);
+      return fieldset;
+    }
+
+    function actionButton(label, accessibleLabel, onClick, disabled = false, focusKey = '') {
+      const button = make('button', '', label);
+      button.type = 'button';
+      button.setAttribute('aria-label', accessibleLabel);
+      if (disabled) button.disabled = true;
+      if (focusKey) button.dataset.focusKey = focusKey;
+      button.addEventListener('click', onClick);
+      return button;
+    }
+
+    function drawSimpleList(parent, list, title, onUpdate, options = {}) {
+      const wrapper = make('div', 'collection');
+      wrapper.append(make('h3', '', title));
+      list.forEach((value, index) => {
+        const record = make('div', 'record');
+        const input = options.multiline
+          ? addField(record, title + ' ' + (index + 1), value, (next) => {
+            list[index] = next;
+            onUpdate();
+          }, { multiline: true, maxLength: options.maxLength || 1200 })
+          : addField(record, title + ' ' + (index + 1), value, (next) => {
+            list[index] = next;
+            onUpdate();
+          }, { maxLength: options.maxLength || 300 });
+        const actions = make('div', 'record-actions');
+        actions.append(actionButton('Monter', 'Monter ' + title + ' ' + (index + 1), () => {
+          if (index === 0) return;
+          [list[index - 1], list[index]] = [list[index], list[index - 1]];
+          onUpdate();
+          drawSimpleList(parent, list, title, onUpdate, options);
+          parent.querySelector('[data-focus-key="remove-' + (index - 1) + '"]')?.focus();
+        }, index === 0, 'up-' + index));
+        actions.append(actionButton('Descendre', 'Descendre ' + title + ' ' + (index + 1), () => {
+          if (index >= list.length - 1) return;
+          [list[index + 1], list[index]] = [list[index], list[index + 1]];
+          onUpdate();
+          drawSimpleList(parent, list, title, onUpdate, options);
+          parent.querySelector('[data-focus-key="remove-' + (index + 1) + '"]')?.focus();
+        }, index >= list.length - 1, 'down-' + index));
+        actions.append(actionButton('Supprimer', 'Supprimer ' + title + ' ' + (index + 1), () => {
+          list.splice(index, 1);
+          onUpdate();
+          drawSimpleList(parent, list, title, onUpdate, options);
+          parent.querySelector('[data-focus-key="remove-' + Math.min(index, list.length - 1) + '"]')?.focus();
+            if (list.length === 0) parent.querySelector('[data-focus-key="add"]')?.focus();
+        }, false, 'remove-' + index));
+        record.append(actions);
+        wrapper.append(record);
+        input.dataset.listInput = 'true';
+      });
+      wrapper.append(actionButton('Ajouter', 'Ajouter ' + title, () => {
+        list.push('');
+        onUpdate();
+        drawSimpleList(parent, list, title, onUpdate, options);
+        parent.querySelector('.record:last-of-type input:not([type="checkbox"]), .record:last-of-type textarea')?.focus();
+      }, list.length >= (options.maxItems || 30), 'add'));
+      parent.replaceChildren(wrapper);
+    }
+
+    function drawRecordList(parent, list, title, createItem, renderFields, onUpdate, maxItems = 30) {
+      const wrapper = make('div', 'collection');
+      wrapper.append(make('h3', '', title));
+      list.forEach((item, index) => {
+        const record = make('div', 'record');
+        record.append(make('h4', 'record-title', title + ' ' + (index + 1)));
+        renderFields(record, item, index);
+        const actions = make('div', 'record-actions');
+        actions.append(actionButton('Monter', 'Monter ' + title + ' ' + (index + 1), () => {
+          if (index === 0) return;
+          [list[index - 1], list[index]] = [list[index], list[index - 1]];
+          onUpdate();
+          drawRecordList(parent, list, title, createItem, renderFields, onUpdate, maxItems);
+          parent.querySelector('[data-focus-key="remove-' + (index - 1) + '"]')?.focus();
+        }, index === 0, 'up-' + index));
+        actions.append(actionButton('Descendre', 'Descendre ' + title + ' ' + (index + 1), () => {
+          if (index >= list.length - 1) return;
+          [list[index + 1], list[index]] = [list[index], list[index + 1]];
+          onUpdate();
+          drawRecordList(parent, list, title, createItem, renderFields, onUpdate, maxItems);
+          parent.querySelector('[data-focus-key="remove-' + (index + 1) + '"]')?.focus();
+        }, index >= list.length - 1, 'down-' + index));
+        actions.append(actionButton('Supprimer', 'Supprimer ' + title + ' ' + (index + 1), () => {
+          list.splice(index, 1);
+          onUpdate();
+          drawRecordList(parent, list, title, createItem, renderFields, onUpdate, maxItems);
+          if (list.length) parent.querySelector('[data-focus-key="remove-' + Math.min(index, list.length - 1) + '"]')?.focus();
+          else parent.querySelector('[data-focus-key="add"]')?.focus();
+        }, false, 'remove-' + index));
+        record.append(actions);
+        wrapper.append(record);
+      });
+      wrapper.append(actionButton('Ajouter', 'Ajouter ' + title, () => {
+        list.push(createItem());
+        onUpdate();
+        drawRecordList(parent, list, title, createItem, renderFields, onUpdate, maxItems);
+        parent.querySelector('.record:last-of-type input:not([type="checkbox"])')?.focus();
+      }, list.length >= maxItems, 'add'));
+      parent.replaceChildren(wrapper);
+    }
+
+    function renderEditor() {
+      fieldCounter = 0;
+      fieldsNode.replaceChildren();
+
+      const header = addSection('En-tête');
+      addField(header, 'Titre de la page', cvData.meta.title, (value) => { cvData.meta.title = value; }, { maxLength: 140, required: true });
+      addField(header, 'Description de la page', cvData.meta.description, (value) => { cvData.meta.description = value; }, { maxLength: 300, multiline: true, required: true });
+      addField(header, 'Initiales affichées', cvData.initials, (value) => { cvData.initials = value; }, { maxLength: 6, required: true });
+      addField(header, 'Nom', cvData.hero.name, (value) => { cvData.hero.name = value; }, { maxLength: 120, required: true });
+      addField(header, 'Lieu', cvData.hero.location, (value) => { cvData.hero.location = value; }, { maxLength: 120, required: true });
+      addField(header, 'Titre recherché', cvData.hero.target, (value) => { cvData.hero.target = value; }, { maxLength: 250, required: true });
+      addField(header, 'Phrase d’accroche', cvData.hero.tagline, (value) => { cvData.hero.tagline = value; }, { maxLength: 500, multiline: true, required: true });
+      addField(header, 'Adresse e-mail', cvData.hero.email, (value) => { cvData.hero.email = value; }, { maxLength: 254, type: 'email', required: true });
+
+      const photoTitle = make('h3', 'collection-heading', 'Photo de profil');
+      header.append(photoTitle);
+      const photoInfo = make('p', 'hint', 'JPEG ou WebP uniquement. La photo est redimensionnée (800 px maximum, qualité 0,8) et doit rester sous 150 Ko.');
+      header.append(photoInfo);
+      const photoAlt = addField(header, 'Texte alternatif obligatoire', cvData.hero.photo ? cvData.hero.photo.alt : '', (value) => {
+        if (cvData.hero.photo) cvData.hero.photo.alt = value;
+      }, { maxLength: 160, required: true });
+      const photoInput = document.createElement('input');
+      photoInput.type = 'file';
+      photoInput.accept = 'image/jpeg,image/webp';
+      photoInput.setAttribute('aria-label', 'Choisir une photo JPEG ou WebP');
+      const photoTools = make('div', 'photo-tools');
+      photoTools.append(photoInput);
+      if (cvData.hero.photo) {
+        const currentPhoto = document.createElement('img');
+        currentPhoto.className = 'photo-preview';
+        currentPhoto.src = cvData.hero.photo.dataUrl;
+        currentPhoto.alt = cvData.hero.photo.alt;
+        photoTools.append(currentPhoto);
+      }
+      const removePhoto = actionButton('Retirer la photo', 'Retirer la photo de profil', () => {
+        cvData.hero.photo = null;
+        photoAlt.value = '';
+        changed();
+        renderEditor();
+      }, !cvData.hero.photo);
+      photoTools.append(removePhoto);
+      header.append(photoTools);
+      photoInput.addEventListener('change', async () => {
+        const file = photoInput.files && photoInput.files[0];
+        if (!file) return;
+        if (!['image/jpeg', 'image/webp'].includes(file.type)) {
+          setStatus('Format refusé : choisissez une image JPEG ou WebP.', true);
+          photoInput.value = '';
+          return;
+        }
+        if (!photoAlt.value.trim()) {
+          setStatus('Saisissez le texte alternatif avant d’ajouter la photo.', true);
+          photoAlt.focus();
+          photoInput.value = '';
+          return;
+        }
+        try {
+          const imageData = await resizePhoto(file);
+          cvData.hero.photo = { dataUrl: imageData, alt: photoAlt.value.trim() };
+          changed();
+          renderEditor();
+          setStatus('Photo ajoutée et optimisée.');
+        } catch (error) {
+          setStatus(error.message || 'Impossible de traiter cette image.', true);
+        } finally {
+          photoInput.value = '';
+        }
+      });
+
+      const heroLinks = make('div');
+      drawRecordList(heroLinks, cvData.hero.links, 'Lien de l’en-tête', () => ({ label: '', href: '', primary: false }), (record, item) => {
+        addField(record, 'Libellé', item.label, (value) => { item.label = value; }, { maxLength: 120, required: true });
+        addField(record, 'Adresse du lien (https:, http: ou mailto:)', item.href, (value) => { item.href = value; }, { maxLength: 2048, required: true, hint: 'Les liens externes s’ouvrent dans un nouvel onglet protégé.' });
+        addCheckbox(record, 'Lien principal', item.primary, (value) => { item.primary = value; });
+      }, changed, 10);
+      header.append(heroLinks);
+
+      const profile = addSection('Profil');
+      addField(profile, 'Texte du profil', cvData.profile, (value) => { cvData.profile = value; }, { multiline: true, maxLength: 2500, required: true });
+
+      const experience = addSection('Expériences');
+      const experienceList = make('div');
+      drawRecordList(experienceList, cvData.experience, 'Expérience', () => ({ role: '', organization: '', period: '', location: '', highlights: [''] }), (record, item) => {
+        addField(record, 'Poste', item.role, (value) => { item.role = value; }, { maxLength: 180, required: true });
+        addField(record, 'Organisation', item.organization, (value) => { item.organization = value; }, { maxLength: 240, required: true });
+        addField(record, 'Période', item.period, (value) => { item.period = value; }, { maxLength: 100, required: true });
+        addField(record, 'Lieu (facultatif)', item.location, (value) => { item.location = value; }, { maxLength: 120 });
+        const highlights = make('div');
+        drawSimpleList(highlights, item.highlights, 'Mission ou résultat', changed, { multiline: true, maxLength: 1200, maxItems: 20 });
+        record.append(highlights);
+      }, changed, 20);
+      experience.append(experienceList);
+
+      const education = addSection('Formation');
+      const educationList = make('div');
+      drawRecordList(educationList, cvData.education, 'Formation', () => ({ degree: '', school: '', period: '' }), (record, item) => {
+        addField(record, 'Diplôme', item.degree, (value) => { item.degree = value; }, { maxLength: 180, required: true });
+        addField(record, 'Établissement', item.school, (value) => { item.school = value; }, { maxLength: 240, required: true });
+        addField(record, 'Période', item.period, (value) => { item.period = value; }, { maxLength: 100, required: true });
+      }, changed, 20);
+      education.append(educationList);
+
+      const skills = addSection('Compétences');
+      const skillList = make('div');
+      drawRecordList(skillList, cvData.skills, 'Compétence', () => ({ name: '', level: 1 }), (record, item) => {
+        addField(record, 'Compétence', item.name, (value) => { item.name = value; }, { maxLength: 180, required: true });
+        const wrapper = make('div', 'field');
+        const label = make('label', '', 'Niveau sur 5');
+        const id = 'cv-field-' + (++fieldCounter);
+        label.htmlFor = id;
+        const select = document.createElement('select');
+        select.id = id;
+        select.name = id;
+        for (let level = 1; level <= 5; level += 1) {
+          const option = make('option', '', level + ' / 5');
+          option.value = String(level);
+          option.selected = item.level === level;
+          select.append(option);
+        }
+        select.addEventListener('change', () => { item.level = Number(select.value); changed(); });
+        wrapper.append(label, select);
+        record.append(wrapper);
+      }, changed, 20);
+      skills.append(skillList);
+
+      const languages = addSection('Langues');
+      const languageList = make('div');
+      drawRecordList(languageList, cvData.languages, 'Langue', () => ({ name: '', level: '' }), (record, item) => {
+        addField(record, 'Langue', item.name, (value) => { item.name = value; }, { maxLength: 120, required: true });
+        addField(record, 'Niveau', item.level, (value) => { item.level = value; }, { maxLength: 120, required: true });
+      }, changed, 20);
+      languages.append(languageList);
+
+      const project = addSection('Projet');
+      addField(project, 'Type', cvData.project.type, (value) => { cvData.project.type = value; }, { maxLength: 120, required: true });
+      addField(project, 'Période', cvData.project.period, (value) => { cvData.project.period = value; }, { maxLength: 100, required: true });
+      addField(project, 'Titre', cvData.project.title, (value) => { cvData.project.title = value; }, { maxLength: 180, required: true });
+      addField(project, 'Description', cvData.project.description, (value) => { cvData.project.description = value; }, { multiline: true, maxLength: 2500, required: true });
+      const projectTags = make('div');
+      drawSimpleList(projectTags, cvData.project.tags, 'Étiquette', changed, { maxLength: 120, maxItems: 20 });
+      project.append(projectTags);
+
+      const contact = addSection('Contact');
+      addField(contact, 'Titre', cvData.contact.title, (value) => { cvData.contact.title = value; }, { maxLength: 180, required: true });
+      addField(contact, 'Texte', cvData.contact.description, (value) => { cvData.contact.description = value; }, { multiline: true, maxLength: 1000, required: true });
+
+      const texts = addSection('Titres et libellés existants');
+      Object.keys(cvData.sections).forEach((key) => {
+        addField(texts, 'Titre de section : ' + key, cvData.sections[key], (value) => { cvData.sections[key] = value; }, { maxLength: 120, required: true });
+      });
+      Object.keys(cvData.labels).forEach((key) => {
+        addField(texts, 'Libellé : ' + key, cvData.labels[key], (value) => { cvData.labels[key] = value; }, { maxLength: 160, required: true });
+      });
+      cvData.navigation.forEach((item, index) => {
+        addField(texts, 'Navigation : ' + item.id, item.label, (value) => { cvData.navigation[index].label = value; }, { maxLength: 100, required: true });
+      });
+
+      editorNode.hidden = false;
+      previewPanel.hidden = false;
+      fallbackNode.hidden = true;
+      exportButton.disabled = false;
+      clearButton.disabled = false;
+      publishButton.disabled = !sourceHtml;
+      renderPreview();
+    }
+
+    function renderPreview() {
+      if (!cvData) return;
+      previewNode.replaceChildren();
+      if (cvData.hero.photo && cvData.hero.photo.dataUrl) {
+        const image = document.createElement('img');
+        image.className = 'preview-photo';
+        image.src = cvData.hero.photo.dataUrl;
+        image.alt = cvData.hero.photo.alt;
+        previewNode.append(image);
+      }
+      previewNode.append(make('h2', 'preview-name', cvData.hero.name));
+      previewNode.append(make('p', 'preview-role', cvData.hero.target));
+      previewNode.append(make('p', '', cvData.hero.location + ' · ' + cvData.hero.email));
+      previewNode.append(make('p', '', cvData.hero.tagline));
+      previewNode.append(make('h3', '', cvData.sections.profile));
+      previewNode.append(make('p', '', cvData.profile));
+
+      previewNode.append(make('h3', '', cvData.sections.experience));
+      cvData.experience.forEach((item) => {
+        previewNode.append(make('h4', '', item.role + ' · ' + item.period));
+        previewNode.append(make('p', '', item.organization + (item.location ? ' · ' + item.location : '')));
+        const list = document.createElement('ul');
+        item.highlights.forEach((entry) => list.append(make('li', '', entry)));
+        previewNode.append(list);
+      });
+
+      previewNode.append(make('h3', '', cvData.sections.education));
+      cvData.education.forEach((item) => previewNode.append(make('p', '', item.degree + ' · ' + item.school + ' · ' + item.period)));
+      previewNode.append(make('h3', '', cvData.sections.skills));
+      cvData.skills.forEach((item) => previewNode.append(make('p', '', item.name + ' · ' + cvData.labels.level + ' ' + item.level + '/5')));
+      previewNode.append(make('h3', '', cvData.sections.languages));
+      cvData.languages.forEach((item) => previewNode.append(make('p', '', item.name + ' · ' + item.level)));
+      previewNode.append(make('h3', '', cvData.sections.projects));
+      previewNode.append(make('h4', '', cvData.project.title));
+      previewNode.append(make('p', '', cvData.project.description));
+      previewNode.append(make('h3', '', cvData.sections.contact));
+      previewNode.append(make('p', '', cvData.contact.title + ' · ' + cvData.contact.description));
+    }
+
+    function showEditor(data, options = {}) {
+      cvData = clone(data);
+      if (options.base) baseData = clone(options.base);
+      schemaData = options.schema || schemaData || fallbackShape;
+      renderEditor();
+      publishButton.disabled = !sourceHtml;
+    }
+
+    async function resizePhoto(file) {
+      const bitmap = await createImageBitmap(file);
+      try {
+        let width = bitmap.width;
+        let height = bitmap.height;
+        const scale = Math.min(1, 800 / Math.max(width, height));
+        width = Math.max(1, Math.round(width * scale));
+        height = Math.max(1, Math.round(height * scale));
+
+        for (let attempt = 0; attempt < 18; attempt += 1) {
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const context = canvas.getContext('2d');
+          if (!context) throw new Error('Le navigateur ne permet pas de traiter cette image.');
+          context.drawImage(bitmap, 0, 0, width, height);
+          const blob = await new Promise((resolve) => canvas.toBlob(resolve, file.type, 0.8));
+          if (!blob || blob.type !== file.type) throw new Error('Encodage JPEG/WebP indisponible dans ce navigateur.');
+          if (blob.size < MAX_PHOTO_BYTES) {
+            return await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(reader.result);
+              reader.onerror = () => reject(new Error('Lecture de la photo impossible.'));
+              reader.readAsDataURL(blob);
+            });
+          }
+          width = Math.max(1, Math.floor(width * 0.86));
+          height = Math.max(1, Math.floor(height * 0.86));
+        }
+        throw new Error('Impossible de réduire cette photo sous 150 Ko. Choisissez une image moins lourde.');
+      } finally {
+        bitmap.close();
+      }
+    }
+
+    function validateForUse(data) {
+      validateAgainst(data, schemaData);
+    }
+
+    function download(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function publish() {
+      if (!sourceHtml) {
+        setStatus('Chargez d’abord le index.html d’origine pour préserver exactement son contenu.', true);
+        return;
+      }
+      try {
+        validateForUse(cvData);
+        const start = sourceHtml.indexOf(dataTag);
+        const close = sourceHtml.indexOf(closeTag, start + dataTag.length);
+        if (start < 0 || close < 0 || sourceHtml.indexOf(dataTag, start + dataTag.length) >= 0) {
+          throw new Error('Le bloc cv-data est introuvable ou ambigu dans le fichier source.');
+        }
+        const blockContent = '\n      ' + serializeForScript(cvData).replace(/\n/g, '\n      ') + '\n    ';
+        const updated = sourceHtml.slice(0, start + dataTag.length) + blockContent + sourceHtml.slice(close);
+        download('index.html', updated, 'text/html;charset=utf-8');
+        setStatus('index.html téléchargé. Remplacez le fichier à la racine du projet pour publier le CV.');
+      } catch (error) {
+        setStatus(error.message || 'Validation impossible : vérifiez les données du CV.', true);
+      }
+    }
+
+    function importJsonFile(file) {
+      file.text().then((text) => {
+        const imported = JSON.parse(text);
+        validateAgainst(imported, schemaData);
+        if (!baseData) baseData = clone(imported);
+        showEditor(imported);
+        changed();
+        setStatus('Données JSON importées et validées.');
+      }).catch((error) => {
+        setStatus(error.message || 'Impossible de lire ce fichier JSON.', true);
+      });
+    }
+
+    function importHtmlFile(file) {
+      file.text().then((text) => {
+        const cleanHtml = stripViteDevelopmentScript(text);
+        const imported = extractCvData(cleanHtml);
+        validateAgainst(imported, schemaData);
+        sourceHtml = cleanHtml;
+        baseData = clone(imported);
+        showEditor(imported, { base: imported, schema: schemaData });
+        changed();
+        setStatus('index.html chargé. Vous pouvez maintenant modifier et publier les données.');
+      }).catch((error) => {
+        setStatus(error.message || 'Impossible de charger ce fichier HTML.', true);
+      });
+    }
+
+    document.querySelector('#import-json').addEventListener('click', () => jsonFile.click());
+    document.querySelector('#fallback-json').addEventListener('click', () => jsonFile.click());
+    document.querySelector('#load-html').addEventListener('click', () => htmlFile.click());
+    document.querySelector('#fallback-html').addEventListener('click', () => htmlFile.click());
+    jsonFile.addEventListener('change', () => {
+      if (jsonFile.files && jsonFile.files[0]) importJsonFile(jsonFile.files[0]);
+      jsonFile.value = '';
+    });
+    htmlFile.addEventListener('change', () => {
+      if (htmlFile.files && htmlFile.files[0]) importHtmlFile(htmlFile.files[0]);
+      htmlFile.value = '';
+    });
+    exportButton.addEventListener('click', () => {
+      try {
+        validateForUse(cvData);
+        download('cv-data.json', JSON.stringify(cvData, null, 2), 'application/json;charset=utf-8');
+        setStatus('Fichier JSON exporté.');
+      } catch (error) {
+        setStatus(error.message || 'Validation impossible : vérifiez les données du CV.', true);
+      }
+    });
+    publishButton.addEventListener('click', publish);
+    clearButton.addEventListener('click', () => {
+      if (!baseData || !window.confirm('Effacer le brouillon local et restaurer les données chargées ?')) return;
+      try {
+        window.clearTimeout(saveTimer);
+        localStorage.removeItem(STORAGE_KEY);
+        showEditor(baseData, { base: baseData, schema: schemaData });
+        setStatus('Brouillon local effacé. Les données chargées ont été restaurées.');
+      } catch {
+        setStatus('Impossible d’effacer le brouillon local dans ce navigateur.', true);
+      }
+    });
+
+    async function loadSource() {
+      try {
+        const response = await fetch('../index.html', { cache: 'no-store' });
+        if (!response.ok) throw new Error('index.html inaccessible (' + response.status + ').');
+        sourceHtml = stripViteDevelopmentScript(await response.text());
+        const loaded = extractCvData(sourceHtml);
+        validateAgainst(loaded, fallbackShape);
+        baseData = clone(loaded);
+        schemaData = loaded;
+        const saved = storageGet();
+        if (saved) {
+          try {
+            const draft = JSON.parse(saved);
+            validateAgainst(draft, schemaData, 'CV', true);
+            showEditor(draft, { base: baseData, schema: schemaData });
+            setStatus('Brouillon local restauré. Pensez à l’effacer sur un ordinateur partagé.');
+            return;
+          } catch {
+            setStatus('Le brouillon local est invalide et a été ignoré.', true);
+          }
+        }
+        showEditor(loaded, { base: loaded, schema: loaded });
+        setStatus('Données chargées depuis index.html.');
+      } catch {
+        fallbackNode.hidden = false;
+        setStatus('Lecture relative de index.html impossible. Importez un JSON, ou chargez index.html pour pouvoir publier.', true);
+      }
+    }
+
+    loadSource();
+  </script>
+</body>
+</html>
