@@ -18,6 +18,14 @@ function element(tagName, className = '', value = '') {
   return node
 }
 
+function initialsFromName(name) {
+  const words = String(name).trim().split(/\s+/).filter(Boolean)
+  if (!words.length) return ''
+  const first = Array.from(words[0])[0]
+  const last = words.length > 1 ? Array.from(words[words.length - 1])[0] : ''
+  return `${first}${last}`.toLocaleUpperCase('fr-FR')
+}
+
 function safeHref(value) {
   if (typeof value !== 'string' || /[\u0000-\u0020]/.test(value)) {
     throw new Error('Un lien du CV n’est pas valide.')
@@ -82,10 +90,10 @@ function buildNavigation() {
   const nav = element('nav', 'fixed inset-x-0 top-0 z-50 border-b border-primary/10 bg-ivory/95 shadow-sm backdrop-blur md:inset-y-0 md:left-0 md:right-auto md:w-64 md:border-b-0 md:border-r')
   nav.setAttribute('aria-label', cv.labels.navigationAria)
 
-  const top = element('div', 'flex items-center justify-between px-4 py-3 md:block md:px-6 md:py-8')
+  const top = element('div', 'flex items-center px-4 py-3 md:block md:px-6 md:py-8')
   const brand = element('a', 'flex min-w-0 items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent')
   brand.href = '#accueil'
-  const initials = element('span', 'flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold tracking-wide text-ivory', cv.initials)
+  const initials = element('span', 'flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold tracking-wide text-ivory', initialsFromName(cv.hero.name))
   initials.setAttribute('aria-hidden', 'true')
   brand.append(initials)
 
@@ -94,11 +102,6 @@ function buildNavigation() {
   brandText.append(element('span', 'block text-xs text-secondary', cv.labels.cv))
   brand.append(brandText)
   top.append(brand)
-
-  const printButton = element('button', 'ml-3 inline-flex shrink-0 items-center gap-2 rounded-lg border border-primary/20 px-3 py-2 text-sm font-semibold text-primary transition hover:border-accent hover:bg-accent/5 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:ml-0 md:mt-8 md:w-full md:justify-center', cv.labels.print)
-  printButton.type = 'button'
-  printButton.addEventListener('click', () => window.print())
-  top.append(printButton)
   nav.append(top)
 
   const list = element('ul', 'flex gap-1 overflow-x-auto border-t border-primary/10 px-2 py-2 md:flex-col md:gap-1 md:border-t-0 md:px-3 md:py-2')
@@ -196,39 +199,63 @@ function buildLanguages() {
 }
 
 function buildHero() {
-  const header = element('header', 'scroll-mt-36 border-b border-primary/10 pb-14 pt-2 sm:pb-20 md:scroll-mt-12 md:pt-8')
+  const header = element('header', 'relative mb-10 scroll-mt-36 overflow-hidden rounded-2xl bg-primary px-6 py-10 text-ivory shadow-sm sm:px-10 sm:py-12 md:scroll-mt-12 lg:px-14 lg:py-14')
   header.id = 'accueil'
-  const content = element('div', 'max-w-3xl')
-  content.setAttribute('data-aos', 'fade-up')
+  const topFilet = element('span', 'absolute inset-x-6 top-0 h-1 bg-accent sm:inset-x-10 lg:inset-x-14')
+  topFilet.setAttribute('aria-hidden', 'true')
+  header.append(topFilet)
 
+  const layout = element('div', 'flex flex-col items-center gap-8 text-center md:flex-row md:items-center md:gap-12 md:text-left')
+  const frame = element('div', 'relative mx-auto size-32 shrink-0 sm:size-40 md:mx-0')
+  const offsetFrame = element('span', 'absolute inset-0 translate-x-2.5 translate-y-2.5 border-[2.5px] border-accent')
+  offsetFrame.setAttribute('aria-hidden', 'true')
+  frame.append(offsetFrame)
+
+  const imageFrame = element('div', 'relative z-10 grid size-full place-items-center overflow-hidden border border-ivory bg-primary')
   const photoData = safePhoto(cv.hero.photo)
   if (photoData) {
-    const photo = element('img', 'mb-6 size-28 rounded-full border-4 border-ivory object-cover shadow-md sm:size-36')
+    const photo = element('img', 'size-full object-cover')
     photo.src = photoData.dataUrl
     photo.alt = photoData.alt
-    photo.width = 144
-    photo.height = 144
-    content.append(photo)
+    photo.width = 160
+    photo.height = 160
+    imageFrame.append(photo)
+  } else {
+    const monogram = element('span', 'font-serif text-5xl tracking-wide text-ivory', initialsFromName(cv.hero.name))
+    monogram.setAttribute('aria-hidden', 'true')
+    imageFrame.append(monogram)
   }
+  frame.append(imageFrame)
+  layout.append(frame)
 
-  const location = element('p', 'mb-5 inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent/5 px-3 py-1.5 text-sm font-medium text-secondary')
-  const dot = element('span', 'size-2 rounded-full bg-accent')
-  dot.setAttribute('aria-hidden', 'true')
-  location.append(dot, document.createTextNode(cv.hero.location))
-  content.append(location)
-  content.append(element('h1', 'mb-5 text-4xl font-semibold tracking-tight text-primary sm:text-6xl', cv.hero.name))
-  content.append(element('p', 'mb-5 max-w-2xl text-xl font-medium leading-8 text-primary sm:text-2xl', cv.hero.target))
-  content.append(element('p', 'max-w-2xl text-base leading-7 text-secondary sm:text-lg sm:leading-8', cv.hero.tagline))
+  const content = element('div', 'min-w-0 flex-1')
+  content.setAttribute('data-aos', 'fade-up')
+  content.append(element('h1', 'mb-4 text-4xl font-semibold tracking-tight text-ivory sm:text-5xl lg:text-6xl', cv.hero.name))
+  content.append(element('p', 'max-w-2xl text-lg font-medium leading-8 text-ivory sm:text-xl', cv.hero.target))
+  const filet = element('span', 'my-5 block h-0.5 w-12 bg-accent')
+  filet.setAttribute('aria-hidden', 'true')
+  content.append(filet)
+  content.append(element('p', 'max-w-2xl text-base leading-7 text-ivory sm:text-lg sm:leading-8', cv.hero.tagline))
 
-  const links = element('div', 'mt-8 flex flex-wrap gap-3')
+  const links = element('div', 'mt-7 flex flex-wrap justify-center gap-3 md:justify-start')
   cv.hero.links.forEach((item) => {
-    const style = item.primary
-      ? 'border border-primary bg-primary text-ivory hover:bg-primary/90'
-      : 'border border-accent/35 bg-ivory text-accent hover:border-accent hover:bg-accent/5'
-    links.append(anchor(item.label, item.href, `inline-flex items-center gap-2 rounded-lg ${style} px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`))
+    links.append(anchor(item.label, item.href, 'inline-flex min-h-11 items-center justify-center rounded-lg bg-ivory px-5 py-2.5 text-sm font-semibold text-primary transition hover:bg-ivory/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ivory'))
   })
+  const printButton = element('button', 'inline-flex min-h-11 items-center justify-center rounded-lg border border-ivory/50 px-5 py-2.5 text-sm font-semibold text-ivory transition hover:border-accent hover:bg-ivory/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ivory', cv.labels.print)
+  printButton.type = 'button'
+  printButton.setAttribute('data-print', '')
+  printButton.addEventListener('click', () => window.print())
+  links.append(printButton)
   content.append(links)
-  header.append(content)
+
+  const badges = element('ul', 'mt-7 flex flex-wrap justify-center gap-2 md:justify-start')
+  ;[cv.hero.location, cv.hero.mobility, cv.hero.availability].forEach((value, index) => {
+    const badge = element('li', `max-w-full border border-ivory/30 bg-ivory/5 px-3.5 py-2 text-sm leading-5 text-ivory ${index === 2 ? 'rounded-xl' : 'rounded-full'}`, value)
+    badges.append(badge)
+  })
+  content.append(badges)
+  layout.append(content)
+  header.append(layout)
   return header
 }
 

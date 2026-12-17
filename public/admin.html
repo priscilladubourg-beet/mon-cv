@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6ZxULP7uIlTVwYidBCPH1SL2tGX1yEMpd/gwPLn12vs='; style-src 'sha256-3G8SjvJWANerZfxsSgzWz4pPp+xFKHIX7+zNJIgD9oY='; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZFisx5deAqPluKBEyBrJcISmiBSRx6CEy2A8dPy/SVA='; style-src 'sha256-qdSWsY04GcwTyOXU11CiyulAn2iAAkRaBOdcLKDBR+A='; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
   <meta name="theme-color" content="#FAF7F2">
   <title>Éditeur du CV · Priscilla Dubourg</title>
   <style>
@@ -119,9 +119,24 @@
     .preview-card h4 { margin: .8rem 0 .2rem; font-size: .95rem; }
     .preview-card p, .preview-card li { color: var(--secondary); line-height: 1.55; overflow-wrap: anywhere; }
     .preview-card ul { margin: .35rem 0; padding-left: 1.2rem; }
-    .preview-name { margin: 0; color: var(--navy); font-size: 1.6rem; }
-    .preview-role { color: var(--navy) !important; font-weight: 700; }
-    .preview-photo { float: right; width: 5rem; height: 5rem; margin-left: .6rem; border-radius: 50%; object-fit: cover; }
+    .preview-hero { position: relative; overflow: hidden; padding: 1.2rem; border-radius: .8rem; background: var(--navy); color: var(--ivory); }
+    .preview-filet { position: absolute; top: 0; right: 1.2rem; left: 1.2rem; height: 3px; background: var(--burgundy); }
+    .preview-hero-content { display: flex; align-items: center; gap: 1.3rem; }
+    .preview-mark-frame { position: relative; flex: 0 0 5.5rem; width: 5.5rem; height: 5.5rem; }
+    .preview-mark-offset { position: absolute; inset: 0; transform: translate(8px, 8px); border: 2.5px solid var(--burgundy); }
+    .preview-mark { position: relative; z-index: 1; display: grid; width: 100%; height: 100%; place-items: center; border: 1px solid var(--ivory); background: var(--navy); object-fit: cover; }
+    .preview-monogram { color: var(--ivory); font-family: Georgia, "Times New Roman", serif; font-size: 2rem; }
+    .preview-hero-text { min-width: 0; flex: 1; text-align: left; }
+    .preview-name { margin: 0; color: var(--ivory); font-size: 1.6rem; }
+    .preview-hero .preview-role { margin: .35rem 0 0; color: var(--ivory) !important; font-weight: 700; }
+    .preview-subfilet { display: block; width: 2rem; height: 2px; margin: .65rem 0; background: var(--burgundy); }
+    .preview-tagline { margin: 0; color: var(--ivory) !important; }
+    .preview-badges { display: flex; flex-wrap: wrap; gap: .4rem; margin: .8rem 0 0 !important; padding: 0 !important; list-style: none; }
+    .preview-badge { padding: .3rem .6rem; border: 1px solid rgb(250 247 242 / 40%); border-radius: 99px; color: var(--ivory) !important; font-size: .78rem; }
+    .preview-badge-long { border-radius: .6rem; }
+    .preview-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; }
+    .preview-action-primary, .preview-action-secondary { display: inline-flex; min-height: 2.4rem; align-items: center; justify-content: center; padding: .45rem .8rem; border: 1px solid var(--ivory); border-radius: .45rem; color: var(--ivory); font-size: .82rem; font-weight: 700; }
+    .preview-action-primary { background: var(--ivory); color: var(--navy); }
     .muted { color: var(--secondary); font-size: .9rem; line-height: 1.5; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
@@ -136,6 +151,10 @@
       .panel { padding: .85rem; }
       .toolbar button { flex: 1 1 42%; }
       .record-actions button { flex: 1 1 auto; }
+      .preview-hero-content { flex-direction: column; gap: 1.2rem; }
+      .preview-hero-text { text-align: center; }
+      .preview-subfilet { margin-right: auto; margin-left: auto; }
+      .preview-badges, .preview-actions { justify-content: center; }
     }
   </style>
 </head>
@@ -194,7 +213,6 @@
     const closeTag = '\u003c/script>';
     const fallbackShape = {
       meta: { title: '', description: '' },
-      initials: '',
       labels: {
         navigationAria: '', cv: '', print: '', about: '', career: '', learning: '',
         expertise: '', communication: '', selectedWork: '', nextStep: '', level: '', footer: ''
@@ -206,7 +224,7 @@
         { id: 'projets', label: '' }, { id: 'contact', label: '' }
       ],
       hero: {
-        name: '', location: '', target: '', tagline: '', email: '', photo: null,
+        name: '', location: '', mobility: '', availability: '', target: '', tagline: '', email: '', photo: null,
         links: [{ label: '', href: '', primary: false }]
       },
       sections: {
@@ -256,11 +274,12 @@
     function maxLength(path) {
       if (path.endsWith('.hero.photo.dataUrl')) return 210000;
       if (path.endsWith('.href')) return 2048;
-      if (path === 'CV.initials') return 6;
       if (path.endsWith('.meta.title')) return 140;
       if (path.endsWith('.meta.description')) return 300;
       if (path.endsWith('.hero.name')) return 120;
       if (path.endsWith('.hero.location')) return 120;
+      if (path.endsWith('.hero.mobility')) return 160;
+      if (path.endsWith('.hero.availability')) return 200;
       if (path.endsWith('.hero.target')) return 250;
       if (path.endsWith('.hero.tagline')) return 500;
       if (path.endsWith('.hero.email')) return 254;
@@ -434,6 +453,14 @@
       return node;
     }
 
+    function initialsFromName(name) {
+      const words = String(name).trim().split(/\s+/).filter(Boolean);
+      if (!words.length) return '';
+      const first = Array.from(words[0])[0];
+      const last = words.length > 1 ? Array.from(words[words.length - 1])[0] : '';
+      return (first + last).toLocaleUpperCase('fr-FR');
+    }
+
     function addField(parent, labelText, value, onInput, options = {}) {
       const wrapper = make('div', 'field');
       const id = 'cv-field-' + (++fieldCounter);
@@ -586,9 +613,10 @@
       const header = addSection('En-tête');
       addField(header, 'Titre de la page', cvData.meta.title, (value) => { cvData.meta.title = value; }, { maxLength: 140, required: true });
       addField(header, 'Description de la page', cvData.meta.description, (value) => { cvData.meta.description = value; }, { maxLength: 300, multiline: true, required: true });
-      addField(header, 'Initiales affichées', cvData.initials, (value) => { cvData.initials = value; }, { maxLength: 6, required: true });
       addField(header, 'Nom', cvData.hero.name, (value) => { cvData.hero.name = value; }, { maxLength: 120, required: true });
-      addField(header, 'Lieu', cvData.hero.location, (value) => { cvData.hero.location = value; }, { maxLength: 120, required: true });
+      addField(header, 'Ville', cvData.hero.location, (value) => { cvData.hero.location = value; }, { maxLength: 120, required: true });
+      addField(header, 'Mobilité', cvData.hero.mobility, (value) => { cvData.hero.mobility = value; }, { maxLength: 160, required: true });
+      addField(header, 'Disponibilité', cvData.hero.availability, (value) => { cvData.hero.availability = value; }, { maxLength: 200, required: true });
       addField(header, 'Titre recherché', cvData.hero.target, (value) => { cvData.hero.target = value; }, { maxLength: 250, required: true });
       addField(header, 'Phrase d’accroche', cvData.hero.tagline, (value) => { cvData.hero.tagline = value; }, { maxLength: 500, multiline: true, required: true });
       addField(header, 'Adresse e-mail', cvData.hero.email, (value) => { cvData.hero.email = value; }, { maxLength: 254, type: 'email', required: true });
@@ -748,17 +776,47 @@
     function renderPreview() {
       if (!cvData) return;
       previewNode.replaceChildren();
+      const hero = make('section', 'preview-hero');
+      const filet = make('span', 'preview-filet');
+      filet.setAttribute('aria-hidden', 'true');
+      hero.append(filet);
+      const heroContent = make('div', 'preview-hero-content');
+      const frame = make('div', 'preview-mark-frame');
+      const offsetFrame = make('span', 'preview-mark-offset');
+      offsetFrame.setAttribute('aria-hidden', 'true');
+      frame.append(offsetFrame);
       if (cvData.hero.photo && cvData.hero.photo.dataUrl) {
-        const image = document.createElement('img');
-        image.className = 'preview-photo';
+        const image = make('img', 'preview-mark');
         image.src = cvData.hero.photo.dataUrl;
         image.alt = cvData.hero.photo.alt;
-        previewNode.append(image);
+        frame.append(image);
+      } else {
+        const monogram = make('span', 'preview-mark preview-monogram', initialsFromName(cvData.hero.name));
+        monogram.setAttribute('aria-hidden', 'true');
+        frame.append(monogram);
       }
-      previewNode.append(make('h2', 'preview-name', cvData.hero.name));
-      previewNode.append(make('p', 'preview-role', cvData.hero.target));
-      previewNode.append(make('p', '', cvData.hero.location + ' · ' + cvData.hero.email));
-      previewNode.append(make('p', '', cvData.hero.tagline));
+      heroContent.append(frame);
+      const text = make('div', 'preview-hero-text');
+      text.append(make('h2', 'preview-name', cvData.hero.name));
+      text.append(make('p', 'preview-role', cvData.hero.target));
+      const heroFilet = make('span', 'preview-subfilet');
+      heroFilet.setAttribute('aria-hidden', 'true');
+      text.append(heroFilet);
+      text.append(make('p', 'preview-tagline', cvData.hero.tagline));
+      const badges = document.createElement('ul');
+      badges.className = 'preview-badges';
+      [cvData.hero.location, cvData.hero.mobility, cvData.hero.availability].forEach((value, index) => {
+        badges.append(make('li', index === 2 ? 'preview-badge preview-badge-long' : 'preview-badge', value));
+      });
+      text.append(badges);
+      heroContent.append(text);
+      hero.append(heroContent);
+      const heroActions = make('div', 'preview-actions');
+      heroActions.append(make('span', 'preview-action-primary', cvData.hero.links[0] ? cvData.hero.links[0].label : ''));
+      heroActions.append(make('span', 'preview-action-secondary', cvData.labels.print));
+      hero.append(heroActions);
+      previewNode.append(hero);
+      previewNode.append(make('p', '', cvData.hero.email));
       previewNode.append(make('h3', '', cvData.sections.profile));
       previewNode.append(make('p', '', cvData.profile));
 
